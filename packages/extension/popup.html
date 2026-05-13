@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>PAVibeCode</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { font-family: system-ui, sans-serif; width: 300px; margin: 0; padding: 14px; }
+      h1 { font-size: 14px; margin: 0 0 10px; }
+      label { display: block; font-size: 12px; margin: 8px 0 4px; color: #555; }
+      input { width: 100%; box-sizing: border-box; padding: 6px 8px; font-family: ui-monospace, monospace; font-size: 12px; }
+      button { margin-top: 10px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+      button.primary { width: 100%; padding: 8px; color: white; border: 0; border-radius: 4px; font-weight: 500; }
+      button.pull { background: #1a8a3a; }
+      button.push { background: #1769aa; }
+      .status { margin-top: 10px; font-size: 12px; padding: 6px 8px; border-radius: 4px; }
+      .status.ok { background: #def7e2; color: #1a5b2c; }
+      .status.err { background: #fde2e2; color: #7a1a1a; }
+      .status.idle { background: #ececec; color: #444; }
+      .row { display: flex; gap: 6px; }
+      .row input { flex: 2; }
+      .row .port { flex: 1; }
+    </style>
+  </head>
+  <body>
+    <h1>PAVibeCode</h1>
+    <label for="host">Daemon</label>
+    <div class="row">
+      <input id="host" placeholder="127.0.0.1" />
+      <input id="port" class="port" placeholder="7878" />
+    </div>
+    <label for="token">Token (from <code>~/.pavibe/token</code>)</label>
+    <input id="token" placeholder="paste your token" />
+    <button id="save">Save & connect</button>
+    <hr style="margin: 14px 0; border: 0; border-top: 1px solid #ddd;" />
+    <button id="pull" class="primary pull">Pull Studio → Local</button>
+    <button id="push" class="primary push">Push Local → Studio</button>
+    <div style="font-size: 11px; color: #888; margin-top: 6px; line-height: 1.4;">
+      Pull writes Studio screens to your workspace. Push applies local screen YAML back to the current Studio tab.
+    </div>
+    <label style="display: flex; align-items: center; gap: 6px; margin-top: 12px; cursor: pointer;">
+      <input type="checkbox" id="watch" style="width: auto;" />
+      <span style="font-size: 12px;">Watch Studio (Ctrl+S → auto pull)</span>
+    </label>
+    <div style="font-size: 11px; color: #888; margin-top: 4px; line-height: 1.4;">
+      When on, every Ctrl+S inside Studio captures the app and writes <code>Src/*.pa.yaml</code>. A safety pull also fires every 30 s.
+    </div>
+    <div id="trusted-row" style="margin-top: 10px; font-size: 11px; color: #888;">
+      <span id="trusted-status">Trusted input: checking…</span>
+    </div>
+    <div id="operation" class="status idle">idle</div>
+    <div id="status" class="status idle">disconnected</div>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

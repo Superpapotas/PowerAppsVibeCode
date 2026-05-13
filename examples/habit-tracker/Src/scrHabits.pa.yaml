@@ -1,0 +1,276 @@
+Screens:
+  scrHabits:
+    Properties:
+      Fill: =RGBA(248, 250, 252, 1)
+      LoadingSpinnerColor: =RGBA(99, 102, 241, 1)
+      OnVisible: |-
+        =Set(varToday, Today());
+        Set(varGreeting,
+          Switch(
+            true,
+            Hour(Now()) < 12, "Good morning",
+            Hour(Now()) < 18, "Good afternoon",
+            "Good evening"
+          )
+        );
+        If(
+          CountRows(colHabits) = 0,
+          ClearCollect(
+            colHabits,
+            { Id: 1, Name: "Drink water", Goal: 8, Done: 4, Icon: "💧" },
+            { Id: 2, Name: "Read 30 min", Goal: 1, Done: 0, Icon: "📚" },
+            { Id: 3, Name: "Exercise", Goal: 1, Done: 0, Icon: "🏃" },
+            { Id: 4, Name: "Sleep 8h", Goal: 1, Done: 1, Icon: "😴" },
+            { Id: 5, Name: "Meditate", Goal: 1, Done: 0, Icon: "🧘" }
+          )
+        );
+        Set(varStreak, 7);
+        Set(varNewHabit, "")
+    Children:
+      - rectHeader:
+          Control: Rectangle@2.3.0
+          Properties:
+            Fill: =RGBA(99, 102, 241, 1)
+            Height: =96
+            Width: =Parent.Width
+      - lblGreeting:
+          Control: Label@2.5.1
+          Properties:
+            Color: =RGBA(217, 220, 250, 1)
+            Height: =22
+            Size: =12
+            Text: =varGreeting & " — " & Text(varToday, "[$-en-US]dddd, mmmm d")
+            Width: =Parent.Width - 48
+            X: =24
+            Y: =52
+      - rectStreakCard:
+          Control: Rectangle@2.3.0
+          Properties:
+            BorderColor: =RGBA(226, 232, 240, 1)
+            BorderThickness: =1
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =64
+            Width: =Parent.Width - 32
+            X: =16
+            Y: =112
+      - lblStreakIcon:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            Height: =48
+            Size: =26
+            Text: ="🔥"
+            Width: =48
+            X: =32
+            Y: =120
+      - lblStreakValue:
+          Control: Label@2.5.1
+          Properties:
+            Color: =RGBA(30, 41, 59, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =24
+            Size: =16
+            Text: =Text(varStreak, "0") & " day streak"
+            Width: =Parent.Width - 116
+            X: =84
+            Y: =122
+      - lblStreakHint:
+          Control: Label@2.5.1
+          Properties:
+            Color: =RGBA(100, 116, 139, 1)
+            Height: =18
+            Size: =11
+            Text: ="Keep going! Tomorrow makes 8."
+            Width: =Parent.Width - 116
+            X: =84
+            Y: =146
+      - rectAddCard:
+          Control: Rectangle@2.3.0
+          Properties:
+            BorderColor: =RGBA(226, 232, 240, 1)
+            BorderThickness: =1
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =64
+            Width: =Parent.Width - 32
+            X: =16
+            Y: =192
+      - txtNewHabit:
+          Control: TextInput@0.0.54
+          Properties:
+            Height: =40
+            Width: =Parent.Width - 152
+            X: =32
+            Y: =204
+      - lblSectionToday:
+          Control: Label@2.5.1
+          Properties:
+            Color: =RGBA(71, 85, 105, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =22
+            Text: ="Today's habits"
+            Width: =Parent.Width - 48
+            X: =24
+            Y: =276
+      - galHabits:
+          Control: Gallery@2.15.0
+          Variant: BrowseLayout_Vertical_OneTextVariant_ver5.0
+          Properties:
+            BorderColor: =RGBA(226, 232, 240, 1)
+            Height: =378
+            Items: |-
+              =If(
+                  IsEmpty(colHabits),
+                  Table(
+                      { Id: 1, Name: "Drink water", Goal: 8, Done: 4, Icon: "💧" },
+                      { Id: 2, Name: "Read 30 min", Goal: 1, Done: 0, Icon: "📚" },
+                      { Id: 3, Name: "Exercise", Goal: 1, Done: 0, Icon: "🏃" },
+                      { Id: 4, Name: "Sleep 8h", Goal: 1, Done: 1, Icon: "😴" },
+                      { Id: 5, Name: "Meditate", Goal: 1, Done: 0, Icon: "🧘" }
+                  ),
+                  colHabits
+              )
+            Width: =Parent.Width - 32
+            X: =16
+            Y: =304
+          Children:
+            - lblHabitIcon:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Center
+                  Height: =48
+                  OnSelect: =Select(Parent)
+                  Size: =22
+                  Text: =ThisItem.Icon
+                  Width: =48
+                  X: =16
+                  Y: =(Parent.TemplateHeight / 2) - (Self.Height / 2)
+            - lblHabitName:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =RGBA(30, 41, 59, 1)
+                  FontWeight: =FontWeight.Semibold
+                  Height: =Self.Size * 1.6
+                  OnSelect: =Select(Parent)
+                  Size: =14
+                  Text: =ThisItem.Name
+                  Width: =Parent.TemplateWidth - 156
+                  X: =76
+                  Y: =(Parent.TemplateHeight / 2) - Self.Size
+            - lblHabitProgress:
+                Control: Label@2.5.1
+                Properties:
+                  Color: =RGBA(100, 116, 139, 1)
+                  Height: =Self.Size * 1.6
+                  OnSelect: =Select(Parent)
+                  Size: =11
+                  Text: =Text(ThisItem.Done) & " / " & Text(ThisItem.Goal) & " today"
+                  Width: =Parent.TemplateWidth - 156
+                  X: =76
+                  Y: =(Parent.TemplateHeight / 2) + 2
+            - rectHabitSeparator:
+                Control: Rectangle@2.3.0
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 0)
+                  Fill: =RGBA(226, 232, 240, 1)
+                  Height: =1
+                  OnSelect: =Select(Parent)
+                  Width: =Parent.TemplateWidth
+                  Y: =Parent.TemplateHeight - Self.Height
+            - rectHabitAccent:
+                Control: Rectangle@2.3.0
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 0)
+                  Fill: =RGBA(99, 102, 241, 1)
+                  Height: =Parent.TemplateHeight - 1
+                  OnSelect: =Select(Parent)
+                  Visible: =ThisItem.Done >= ThisItem.Goal
+                  Width: =4
+      - rectFooter:
+          Control: Rectangle@2.3.0
+          Properties:
+            BorderColor: =RGBA(226, 232, 240, 1)
+            BorderThickness: =1
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =72
+            Width: =Parent.Width
+            Y: =696
+      - lblFooterStats:
+          Control: Label@2.5.1
+          Properties:
+            Color: =RGBA(30, 41, 59, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =24
+            Size: =14
+            Text: |-
+              =Text(
+                  CountRows(Filter(colHabits, Done >= Goal)),
+                  "0"
+              ) & " of " & Text(CountRows(colHabits), "0") & " completed today"
+            Width: =Parent.Width - 48
+            X: =24
+            Y: =708
+      - lblFooterPct:
+          Control: Label@2.5.1
+          Properties:
+            Color: =RGBA(100, 116, 139, 1)
+            Height: =18
+            Size: =11
+            Text: |-
+              =Text(
+                  If(
+                      CountRows(colHabits) = 0,
+                      0,
+                      CountRows(Filter(colHabits, Done >= Goal)) / CountRows(colHabits)
+                  ),
+                  "[$-en-US]0%"
+              ) & " of your goal — nice work!"
+            Width: =Parent.Width - 48
+            X: =24
+            Y: =732
+      - btnResetDay:
+          Control: Button@0.0.45
+          Properties:
+            Height: =40
+            OnSelect: |-
+              =ForAll(
+                  colHabits As habit,
+                  Patch(colHabits, habit, { Done: 0 })
+              );
+              Notify("All habits reset for the day", NotificationType.Success, 2000)
+            Text: ="Reset day"
+            Width: =116
+            X: =1234
+            Y: =712
+      - btnAddHabit:
+          Control: Button@0.0.45
+          Properties:
+            DisplayMode: =If(IsBlank(Trim(txtNewHabit.Value)), DisplayMode.Disabled, DisplayMode.Edit)
+            Height: =40
+            OnSelect: |-
+              =Collect(
+                  colHabits,
+                  {
+                      Id: CountRows(colHabits) + 1,
+                      Name: Trim(txtNewHabit.Value),
+                      Goal: 1,
+                      Done: 0,
+                      Icon: "✨"
+                  }
+              );
+              Reset(txtNewHabit);
+              Set(varNewHabit, "")
+            Text: ="+ Add"
+            Width: =88
+            X: =Parent.Width - 112
+            Y: =204
+      - lblAppTitle:
+          Control: Label@2.5.1
+          Properties:
+            Color: =RGBA(255, 255, 255, 1)
+            FontWeight: =FontWeight.Semibold
+            Height: =28
+            Size: =22
+            Text: ="waos"
+            Width: =Parent.Width - 48
+            X: =24
+            Y: =18

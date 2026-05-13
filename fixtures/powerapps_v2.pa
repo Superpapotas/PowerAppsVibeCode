@@ -1,0 +1,637 @@
+Screens:
+  scrForecast:
+    Properties:
+      Fill: =RGBA(240, 242, 245, 1)
+      LoadingSpinnerColor: =RGBA(24, 63, 53, 1)
+      OnVisible: |-
+        =Set(varToday, Today());
+        Set(varDayOfWeek, Weekday(varToday, StartOfWeek.Monday));
+        Set(varCanEdit, varDayOfWeek >= 4);
+        Set(varCurrentMonthStart, Date(Year(varToday), Month(varToday), 1));
+        Set(varCurrentMonthKey, Value(Text(varCurrentMonthStart, "[$-en-US]yyyymm")));
+        Set(varCurrentWeekNo, Min(5, RoundUp(Day(varToday) / 7, 0)));
+        ClearCollect(
+            colMockPFMs,
+            Table(
+                { Value: "D1007 - Rafael Arevalo" },
+                { Value: "D1013 - Rob Marchion" },
+                { Value: "D1011 - Matt Garza" }
+            )
+        );
+        ClearCollect(
+            colMonthOptions,
+            ForAll(
+                Sequence(12, 0, -1),
+                {
+                    MonthStart: Date(Year(DateAdd(Today(), Value, TimeUnit.Months)), Month(DateAdd(Today(), Value, TimeUnit.Months)), 1),
+                    MonthKey: Value(Text(Date(Year(DateAdd(Today(), Value, TimeUnit.Months)), Month(DateAdd(Today(), Value, TimeUnit.Months)), 1), "[$-en-US]yyyymm")),
+                    Value: Text(Date(Year(DateAdd(Today(), Value, TimeUnit.Months)), Month(DateAdd(Today(), Value, TimeUnit.Months)), 1), "[$-en-US]mmm yyyy")
+                }
+            )
+        );
+        ClearCollect(
+            colWeekOptions,
+            Table(
+                { Value: "Week 1", WeekNo: 1 },
+                { Value: "Week 2", WeekNo: 2 },
+                { Value: "Week 3", WeekNo: 3 },
+                { Value: "Week 4", WeekNo: 4 },
+                { Value: "Week 5", WeekNo: 5 }
+            )
+        );
+        Set(varSelectedPFM, First(colMockPFMs).Value);
+        Set(varSelectedMonth, LookUp(colMonthOptions, MonthKey = varCurrentMonthKey));
+        Set(varSelectedWeek, LookUp(colWeekOptions, WeekNo = varCurrentWeekNo));
+        Set(varRecordKey, varSelectedPFM & "|" & Text(varSelectedMonth.MonthStart, "[$-en-US]yyyymm") & "|W" & Text(varSelectedWeek.WeekNo, "0"));
+        Set(varCurrentRecord, LookUp('Weekly Revenue Forecast', Title = varRecordKey));
+        Set(varPrevRecordKey, varSelectedPFM & "|" & If(varSelectedWeek.WeekNo > 1, Text(varSelectedMonth.MonthStart, "[$-en-US]yyyymm") & "|W" & Text(varSelectedWeek.WeekNo - 1, "0"), Text(DateAdd(varSelectedMonth.MonthStart, -1, TimeUnit.Months), "[$-en-US]yyyymm") & "|W4"));
+        Set(varPrevRecord, LookUp('Weekly Revenue Forecast', Title = varPrevRecordKey))
+    Children:
+
+      - rectHeader:
+          Control: Rectangle
+          Properties:
+            X: =0
+            Y: =0
+            Width: =Parent.Width
+            Height: =96
+            Fill: =RGBA(24, 63, 53, 1)
+            BorderThickness: =0
+
+      - lblTitle:
+          Control: Label
+          Properties:
+            X: =24
+            Y: =14
+            Width: =Parent.Width - 48
+            Height: =36
+            Text: ="Weekly Revenue Forecast"
+            Size: =20
+            FontWeight: =FontWeight.Semibold
+            Color: =RGBA(255, 255, 255, 1)
+
+      - lblHeaderDate:
+          Control: Label
+          Properties:
+            X: =24
+            Y: =14
+            Width: =Parent.Width - 48
+            Height: =36
+            Align: =Align.Right
+            Text: =Text(varToday, "[$-en-US]ddd, mmm dd")
+            Size: =11
+            Color: =RGBA(180, 210, 195, 1)
+
+      - rectStatusBadge:
+          Control: Rectangle
+          Properties:
+            X: =24
+            Y: =58
+            Width: =Parent.Width - 48
+            Height: =26
+            Fill: =If(varCanEdit, RGBA(255, 255, 255, 0.15), RGBA(255, 255, 255, 0.10))
+            BorderThickness: =0
+
+      - lblWindow:
+          Control: Label
+          Properties:
+            X: =30
+            Y: =58
+            Width: =Parent.Width - 60
+            Height: =26
+            Align: =Align.Left
+            Text: |-
+              =If(varCanEdit, "Editing window: Thu - Sun", "Read only - reopens Thursday")
+            Color: =If(varCanEdit, RGBA(160, 230, 195, 1), RGBA(255, 195, 185, 1))
+            FontWeight: =FontWeight.Semibold
+            Size: =11
+
+      - rectSelectionBar:
+          Control: Rectangle
+          Properties:
+            X: =0
+            Y: =96
+            Width: =Parent.Width
+            Height: =38
+            Fill: =If(Coalesce(varSelectedMonth.MonthKey, ddMonth.Selected.MonthKey) = varCurrentMonthKey && Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo) = varCurrentWeekNo, RGBA(38, 130, 93, 0.12), RGBA(220, 160, 0, 0.12))
+            BorderThickness: =0
+
+      - lblSelectionMode:
+          Control: Label
+          Properties:
+            X: =24
+            Y: =96
+            Width: =Parent.Width - 48
+            Height: =38
+            Align: =Align.Left
+            Text: |-
+              =If(
+                  Coalesce(varSelectedMonth.MonthKey, ddMonth.Selected.MonthKey) = varCurrentMonthKey && Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo) = varCurrentWeekNo,
+                  "Current cycle: " & Coalesce(varSelectedMonth.Value, "") & " / Week " & Text(varCurrentWeekNo, "0"),
+                  "Snapshot: " & Coalesce(varSelectedMonth.Value, ddMonth.Selected.Value, "") & " / Week " & Text(Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo), "0") & " - Save disabled"
+              )
+            Color: =If(Coalesce(varSelectedMonth.MonthKey, ddMonth.Selected.MonthKey) = varCurrentMonthKey && Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo) = varCurrentWeekNo, RGBA(24, 63, 53, 1), RGBA(140, 100, 0, 1))
+            FontWeight: =FontWeight.Semibold
+            Size: =12
+
+      - rectFiltersCard:
+          Control: Rectangle
+          Properties:
+            X: =16
+            Y: =144
+            Width: =Parent.Width - 32
+            Height: =224
+            Fill: =RGBA(255, 255, 255, 1)
+            BorderColor: =RGBA(220, 222, 224, 1)
+            BorderThickness: =1
+
+      - lblPFM:
+          Control: Label
+          Properties:
+            X: =32
+            Y: =158
+            Width: =Parent.Width - 64
+            Height: =18
+            Text: ="PFM"
+            Size: =12
+            Color: =RGBA(100, 110, 120, 1)
+            FontWeight: =FontWeight.Semibold
+
+      - ddPFM:
+          Control: Dropdown
+          Properties:
+            X: =32
+            Y: =178
+            Width: =Parent.Width - 64
+            Height: =44
+            Items: =colMockPFMs
+            DefaultSelectedItems: =If(IsBlank(varSelectedPFM), Blank(), [LookUp(colMockPFMs, Value = varSelectedPFM)])
+            OnChange: |-
+              =Set(varSelectedPFM, ddPFM.Selected.Value);
+              Set(varRecordKey, varSelectedPFM & "|" & Text(Coalesce(varSelectedMonth.MonthStart, ddMonth.Selected.MonthStart), "[$-en-US]yyyymm") & "|W" & Text(Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo), "0"));
+              Set(varCurrentRecord, LookUp('Weekly Revenue Forecast', Title = varRecordKey));
+              Set(varPrevRecordKey, Coalesce(varSelectedPFM, ddPFM.Selected.Value) & "|" & If(Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo) > 1, Text(Coalesce(varSelectedMonth.MonthStart, ddMonth.Selected.MonthStart), "[$-en-US]yyyymm") & "|W" & Text(Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo) - 1, "0"), Text(DateAdd(Coalesce(varSelectedMonth.MonthStart, ddMonth.Selected.MonthStart), -1, TimeUnit.Months), "[$-en-US]yyyymm") & "|W4"));
+              Set(varPrevRecord, LookUp('Weekly Revenue Forecast', Title = varPrevRecordKey));
+              Reset(txtInspection);
+              Reset(txtMonitoring);
+              Reset(txtRepair);
+              Reset(txtMaintenance);
+              Reset(txtRetrofit);
+              Reset(txtComment)
+
+      - lblMonth:
+          Control: Label
+          Properties:
+            X: =32
+            Y: =234
+            Width: =(Parent.Width - 76) / 2
+            Height: =18
+            Text: ="Forecast Month"
+            Size: =12
+            Color: =RGBA(100, 110, 120, 1)
+            FontWeight: =FontWeight.Semibold
+
+      - lblWeek:
+          Control: Label
+          Properties:
+            X: =44 + (Parent.Width - 76) / 2
+            Y: =234
+            Width: =(Parent.Width - 76) / 2
+            Height: =18
+            Text: ="Forecast Week"
+            Size: =12
+            Color: =RGBA(100, 110, 120, 1)
+            FontWeight: =FontWeight.Semibold
+
+      - ddMonth:
+          Control: Dropdown
+          Properties:
+            X: =32
+            Y: =254
+            Width: =(Parent.Width - 76) / 2
+            Height: =44
+            Items: =colMonthOptions
+            DefaultSelectedItems: =If(IsBlank(varSelectedMonth), Blank(), [varSelectedMonth])
+            OnChange: |-
+              =Set(varSelectedMonth, ddMonth.Selected);
+              Set(varRecordKey, Coalesce(varSelectedPFM, ddPFM.Selected.Value) & "|" & Text(varSelectedMonth.MonthStart, "[$-en-US]yyyymm") & "|W" & Text(Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo), "0"));
+              Set(varCurrentRecord, LookUp('Weekly Revenue Forecast', Title = varRecordKey));
+              Set(varPrevRecordKey, Coalesce(varSelectedPFM, ddPFM.Selected.Value) & "|" & If(Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo) > 1, Text(Coalesce(varSelectedMonth.MonthStart, ddMonth.Selected.MonthStart), "[$-en-US]yyyymm") & "|W" & Text(Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo) - 1, "0"), Text(DateAdd(Coalesce(varSelectedMonth.MonthStart, ddMonth.Selected.MonthStart), -1, TimeUnit.Months), "[$-en-US]yyyymm") & "|W4"));
+              Set(varPrevRecord, LookUp('Weekly Revenue Forecast', Title = varPrevRecordKey));
+              Reset(txtInspection);
+              Reset(txtMonitoring);
+              Reset(txtRepair);
+              Reset(txtMaintenance);
+              Reset(txtRetrofit);
+              Reset(txtComment)
+
+      - ddWeek:
+          Control: Dropdown
+          Properties:
+            X: =44 + (Parent.Width - 76) / 2
+            Y: =254
+            Width: =(Parent.Width - 76) / 2
+            Height: =44
+            Items: |-
+              =With(
+                  {ms: Coalesce(varSelectedMonth.MonthStart, ddMonth.Selected.MonthStart, Today())},
+                  Filter(colWeekOptions, WeekNo <= RoundUp(Day(DateAdd(Date(Year(ms), Month(ms) + 1, 1), -1, TimeUnit.Days)) / 7, 0))
+              )
+            DefaultSelectedItems: =If(IsBlank(varSelectedWeek), Blank(), [varSelectedWeek])
+            OnChange: |-
+              =Set(varSelectedWeek, ddWeek.Selected);
+              Set(varRecordKey, Coalesce(varSelectedPFM, ddPFM.Selected.Value) & "|" & Text(Coalesce(varSelectedMonth.MonthStart, ddMonth.Selected.MonthStart), "[$-en-US]yyyymm") & "|W" & Text(varSelectedWeek.WeekNo, "0"));
+              Set(varCurrentRecord, LookUp('Weekly Revenue Forecast', Title = varRecordKey));
+              Set(varPrevRecordKey, Coalesce(varSelectedPFM, ddPFM.Selected.Value) & "|" & If(Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo) > 1, Text(Coalesce(varSelectedMonth.MonthStart, ddMonth.Selected.MonthStart), "[$-en-US]yyyymm") & "|W" & Text(Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo) - 1, "0"), Text(DateAdd(Coalesce(varSelectedMonth.MonthStart, ddMonth.Selected.MonthStart), -1, TimeUnit.Months), "[$-en-US]yyyymm") & "|W4"));
+              Set(varPrevRecord, LookUp('Weekly Revenue Forecast', Title = varPrevRecordKey));
+              Reset(txtInspection);
+              Reset(txtMonitoring);
+              Reset(txtRepair);
+              Reset(txtMaintenance);
+              Reset(txtRetrofit);
+              Reset(txtComment)
+
+      - btnRefresh:
+          Control: Button
+          Properties:
+            X: =32
+            Y: =314
+            Width: =(Parent.Width - 76) / 2
+            Height: =44
+            Text: ="Refresh"
+            BorderThickness: =0
+            FontWeight: =FontWeight.Semibold
+            OnSelect: |-
+              =Set(varRecordKey, Coalesce(varSelectedPFM, ddPFM.Selected.Value) & "|" & Text(Coalesce(varSelectedMonth.MonthStart, ddMonth.Selected.MonthStart), "[$-en-US]yyyymm") & "|W" & Text(Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo), "0"));
+              Set(varCurrentRecord, LookUp('Weekly Revenue Forecast', Title = varRecordKey));
+              Set(varPrevRecordKey, Coalesce(varSelectedPFM, ddPFM.Selected.Value) & "|" & If(Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo) > 1, Text(Coalesce(varSelectedMonth.MonthStart, ddMonth.Selected.MonthStart), "[$-en-US]yyyymm") & "|W" & Text(Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo) - 1, "0"), Text(DateAdd(Coalesce(varSelectedMonth.MonthStart, ddMonth.Selected.MonthStart), -1, TimeUnit.Months), "[$-en-US]yyyymm") & "|W4"));
+              Set(varPrevRecord, LookUp('Weekly Revenue Forecast', Title = varPrevRecordKey));
+              Reset(txtInspection);
+              Reset(txtMonitoring);
+              Reset(txtRepair);
+              Reset(txtMaintenance);
+              Reset(txtRetrofit);
+              Reset(txtComment)
+
+      - btnCurrentCycle:
+          Control: Button
+          Properties:
+            X: =44 + (Parent.Width - 76) / 2
+            Y: =314
+            Width: =(Parent.Width - 76) / 2
+            Height: =44
+            Text: ="Current Cycle"
+            BorderColor: =RGBA(24, 63, 53, 1)
+            BorderThickness: =1.5
+            FontWeight: =FontWeight.Semibold
+            OnSelect: |-
+              =Set(varSelectedMonth, LookUp(colMonthOptions, MonthKey = varCurrentMonthKey));
+              Set(varSelectedWeek, LookUp(colWeekOptions, WeekNo = varCurrentWeekNo));
+              Set(varRecordKey, Coalesce(varSelectedPFM, ddPFM.Selected.Value) & "|" & Text(varSelectedMonth.MonthStart, "[$-en-US]yyyymm") & "|W" & Text(varSelectedWeek.WeekNo, "0"));
+              Set(varCurrentRecord, LookUp('Weekly Revenue Forecast', Title = varRecordKey));
+              Set(varPrevRecordKey, Coalesce(varSelectedPFM, ddPFM.Selected.Value) & "|" & If(Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo) > 1, Text(Coalesce(varSelectedMonth.MonthStart, ddMonth.Selected.MonthStart), "[$-en-US]yyyymm") & "|W" & Text(Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo) - 1, "0"), Text(DateAdd(Coalesce(varSelectedMonth.MonthStart, ddMonth.Selected.MonthStart), -1, TimeUnit.Months), "[$-en-US]yyyymm") & "|W4"));
+              Set(varPrevRecord, LookUp('Weekly Revenue Forecast', Title = varPrevRecordKey));
+              Reset(txtInspection);
+              Reset(txtMonitoring);
+              Reset(txtRepair);
+              Reset(txtMaintenance);
+              Reset(txtRetrofit);
+              Reset(txtComment)
+
+      - rectCategoriesCard:
+          Control: Rectangle
+          Properties:
+            X: =16
+            Y: =382
+            Width: =Parent.Width - 32
+            Height: =284
+            Fill: =If(varCanEdit, RGBA(255, 255, 255, 1), RGBA(248, 248, 251, 1))
+            BorderColor: =RGBA(220, 222, 224, 1)
+            BorderThickness: =1
+
+      - lblCategoryTitle:
+          Control: Label
+          Properties:
+            X: =32
+            Y: =396
+            Width: =Parent.Width - 64
+            Height: =22
+            Text: ="Forecast by Category (USD)"
+            FontWeight: =FontWeight.Semibold
+            Color: =RGBA(24, 63, 53, 1)
+            Size: =13
+
+      - rectCategoryDivider:
+          Control: Rectangle
+          Properties:
+            X: =32
+            Y: =424
+            Width: =Parent.Width - 64
+            Height: =1
+            Fill: =RGBA(220, 222, 224, 1)
+            BorderThickness: =0
+
+      - lblReadOnlyBadge:
+          Control: Label
+          Properties:
+            X: =Parent.Width - 104
+            Y: =396
+            Width: =80
+            Height: =22
+            Align: =Align.Right
+            Text: ="READ ONLY"
+            Size: =9
+            FontWeight: =FontWeight.Semibold
+            Color: =RGBA(166, 55, 46, 1)
+            Visible: =!varCanEdit
+
+      - lblEmptyState:
+          Control: Label
+          Properties:
+            X: =32
+            Y: =520
+            Width: =Parent.Width - 64
+            Height: =30
+            Align: =Align.Center
+            Text: ="No forecast found for this selection"
+            Size: =11
+            Color: =RGBA(160, 168, 176, 1)
+            Visible: =IsBlank(varCurrentRecord)
+
+      - lblInspection:
+          Control: Label
+          Properties:
+            X: =32
+            Y: =430
+            Width: =(Parent.Width - 76) / 2
+            Height: =18
+            Text: ="Inspection" & If(!IsBlank(varPrevRecord.InspectionForecast), " (prev " & Text(varPrevRecord.InspectionForecast, "[$-en-US]$#,##0") & ")", "")
+            Size: =12
+            Color: =RGBA(100, 110, 120, 1)
+            FontWeight: =FontWeight.Semibold
+
+      - lblMonitoring:
+          Control: Label
+          Properties:
+            X: =44 + (Parent.Width - 76) / 2
+            Y: =430
+            Width: =(Parent.Width - 76) / 2
+            Height: =18
+            Text: ="Monitoring" & If(!IsBlank(varPrevRecord.MonitoringForecast), " (prev " & Text(varPrevRecord.MonitoringForecast, "[$-en-US]$#,##0") & ")", "")
+            Size: =12
+            Color: =RGBA(100, 110, 120, 1)
+            FontWeight: =FontWeight.Semibold
+
+      - txtInspection:
+          Control: TextInput
+          Properties:
+            X: =32
+            Y: =450
+            Width: =(Parent.Width - 76) / 2
+            Height: =44
+            Value: =Coalesce(Text(varCurrentRecord.InspectionForecast), "0")
+            Placeholder: ="$0.00"
+            DisplayMode: =If(varCanEdit, DisplayMode.Edit, DisplayMode.View)
+            Fill: =If(varCanEdit, RGBA(255, 255, 255, 1), RGBA(242, 243, 246, 1))
+            BorderColor: =RGBA(200, 204, 210, 1)
+
+      - txtMonitoring:
+          Control: TextInput
+          Properties:
+            X: =44 + (Parent.Width - 76) / 2
+            Y: =450
+            Width: =(Parent.Width - 76) / 2
+            Height: =44
+            Value: =Coalesce(Text(varCurrentRecord.MonitoringForecast), "0")
+            Placeholder: ="$0.00"
+            DisplayMode: =If(varCanEdit, DisplayMode.Edit, DisplayMode.View)
+            Fill: =If(varCanEdit, RGBA(255, 255, 255, 1), RGBA(242, 243, 246, 1))
+            BorderColor: =RGBA(200, 204, 210, 1)
+
+      - lblRepair:
+          Control: Label
+          Properties:
+            X: =32
+            Y: =510
+            Width: =(Parent.Width - 76) / 2
+            Height: =18
+            Text: ="Repair" & If(!IsBlank(varPrevRecord.RepairForecast), " (prev " & Text(varPrevRecord.RepairForecast, "[$-en-US]$#,##0") & ")", "")
+            Size: =12
+            Color: =RGBA(100, 110, 120, 1)
+            FontWeight: =FontWeight.Semibold
+
+      - lblMaintenance:
+          Control: Label
+          Properties:
+            X: =44 + (Parent.Width - 76) / 2
+            Y: =510
+            Width: =(Parent.Width - 76) / 2
+            Height: =18
+            Text: ="Maintenance" & If(!IsBlank(varPrevRecord.MaintenanceForecast), " (prev " & Text(varPrevRecord.MaintenanceForecast, "[$-en-US]$#,##0") & ")", "")
+            Size: =12
+            Color: =RGBA(100, 110, 120, 1)
+            FontWeight: =FontWeight.Semibold
+
+      - txtRepair:
+          Control: TextInput
+          Properties:
+            X: =32
+            Y: =530
+            Width: =(Parent.Width - 76) / 2
+            Height: =44
+            Value: =Coalesce(Text(varCurrentRecord.RepairForecast), "0")
+            Placeholder: ="$0.00"
+            DisplayMode: =If(varCanEdit, DisplayMode.Edit, DisplayMode.View)
+            Fill: =If(varCanEdit, RGBA(255, 255, 255, 1), RGBA(242, 243, 246, 1))
+            BorderColor: =RGBA(200, 204, 210, 1)
+
+      - txtMaintenance:
+          Control: TextInput
+          Properties:
+            X: =44 + (Parent.Width - 76) / 2
+            Y: =530
+            Width: =(Parent.Width - 76) / 2
+            Height: =44
+            Value: =Coalesce(Text(varCurrentRecord.MaintenanceForecast), "0")
+            Placeholder: ="$0.00"
+            DisplayMode: =If(varCanEdit, DisplayMode.Edit, DisplayMode.View)
+            Fill: =If(varCanEdit, RGBA(255, 255, 255, 1), RGBA(242, 243, 246, 1))
+            BorderColor: =RGBA(200, 204, 210, 1)
+
+      - lblRetrofit:
+          Control: Label
+          Properties:
+            X: =32
+            Y: =590
+            Width: =Parent.Width - 64
+            Height: =18
+            Text: ="Retrofit Upgrade" & If(!IsBlank(varPrevRecord.RetrofitForecast), " (prev " & Text(varPrevRecord.RetrofitForecast, "[$-en-US]$#,##0") & ")", "")
+            Size: =12
+            Color: =RGBA(100, 110, 120, 1)
+            FontWeight: =FontWeight.Semibold
+
+      - txtRetrofit:
+          Control: TextInput
+          Properties:
+            X: =32
+            Y: =610
+            Width: =Parent.Width - 64
+            Height: =44
+            Value: =Coalesce(Text(varCurrentRecord.RetrofitForecast), "0")
+            Placeholder: ="$0.00"
+            DisplayMode: =If(varCanEdit, DisplayMode.Edit, DisplayMode.View)
+            Fill: =If(varCanEdit, RGBA(255, 255, 255, 1), RGBA(242, 243, 246, 1))
+            BorderColor: =RGBA(200, 204, 210, 1)
+
+      - rectRevenueCard:
+          Control: Rectangle
+          Properties:
+            X: =16
+            Y: =680
+            Width: =Parent.Width - 32
+            Height: =106
+            Fill: =RGBA(24, 63, 53, 1)
+            BorderThickness: =0
+
+      - lblRevenueTitle:
+          Control: Label
+          Properties:
+            X: =24
+            Y: =692
+            Width: =Parent.Width - 48
+            Height: =18
+            Align: =Align.Center
+            Text: ="Total Revenue Forecast"
+            FontWeight: =FontWeight.Semibold
+            Color: =RGBA(140, 200, 170, 1)
+            Size: =11
+
+      - lblRevenue:
+          Control: Label
+          Properties:
+            X: =24
+            Y: =712
+            Width: =Parent.Width - 48
+            Height: =44
+            Align: =Align.Center
+            Text: =Text(Value(txtInspection.Value) + Value(txtMonitoring.Value) + Value(txtRepair.Value) + Value(txtMaintenance.Value) + Value(txtRetrofit.Value), "[$-en-US]$#,##0.00")
+            Size: =28
+            FontWeight: =FontWeight.Semibold
+            Color: =RGBA(255, 255, 255, 1)
+
+      - lblPrevTotal:
+          Control: Label
+          Properties:
+            X: =24
+            Y: =756
+            Width: =Parent.Width - 48
+            Height: =16
+            Align: =Align.Center
+            Text: |-
+              =If(!IsBlank(varPrevRecord), "Prev week: " & Text(Coalesce(varPrevRecord.InspectionForecast, 0) + Coalesce(varPrevRecord.MonitoringForecast, 0) + Coalesce(varPrevRecord.RepairForecast, 0) + Coalesce(varPrevRecord.MaintenanceForecast, 0) + Coalesce(varPrevRecord.RetrofitForecast, 0), "[$-en-US]$#,##0.00"), "")
+            Size: =10
+            Color: =RGBA(180, 215, 200, 1)
+
+      - rectCommentCard:
+          Control: Rectangle
+          Properties:
+            X: =16
+            Y: =800
+            Width: =Parent.Width - 32
+            Height: =150
+            Fill: =If(varCanEdit, RGBA(255, 255, 255, 1), RGBA(248, 248, 251, 1))
+            BorderColor: =RGBA(220, 222, 224, 1)
+            BorderThickness: =1
+
+      - lblComment:
+          Control: Label
+          Properties:
+            X: =32
+            Y: =814
+            Width: =Parent.Width - 64
+            Height: =18
+            Text: ="Comment"
+            Size: =12
+            Color: =RGBA(100, 110, 120, 1)
+            FontWeight: =FontWeight.Semibold
+
+      - txtComment:
+          Control: TextInput
+          Properties:
+            X: =32
+            Y: =834
+            Width: =Parent.Width - 64
+            Height: =104
+            Mode: =TextMode.MultiLine
+            Value: =Coalesce(varCurrentRecord.Comment, "")
+            Placeholder: ="Add a comment..."
+            DisplayMode: =If(varCanEdit, DisplayMode.Edit, DisplayMode.View)
+            Fill: =If(varCanEdit, RGBA(255, 255, 255, 1), RGBA(242, 243, 246, 1))
+            BorderColor: =RGBA(200, 204, 210, 1)
+
+      - lblUnsavedChanges:
+          Control: Label
+          Properties:
+            X: =24
+            Y: =954
+            Width: =Parent.Width - 48
+            Height: =16
+            Align: =Align.Center
+            Text: ="Unsaved changes"
+            Size: =11
+            FontWeight: =FontWeight.Semibold
+            Color: =RGBA(200, 120, 20, 1)
+            Visible: =Value(txtInspection.Value) <> Coalesce(varCurrentRecord.InspectionForecast, 0) || Value(txtMonitoring.Value) <> Coalesce(varCurrentRecord.MonitoringForecast, 0) || Value(txtRepair.Value) <> Coalesce(varCurrentRecord.RepairForecast, 0) || Value(txtMaintenance.Value) <> Coalesce(varCurrentRecord.MaintenanceForecast, 0) || Value(txtRetrofit.Value) <> Coalesce(varCurrentRecord.RetrofitForecast, 0) || txtComment.Value <> Coalesce(varCurrentRecord.Comment, "")
+
+      - btnSave:
+          Control: Button
+          Properties:
+            X: =16
+            Y: =982
+            Width: =Parent.Width - 32
+            Height: =52
+            Text: =If(IsBlank(varCurrentRecord), "Save New Forecast", "Update Forecast")
+            DisplayMode: =If(varCanEdit && Coalesce(varSelectedMonth.MonthKey, ddMonth.Selected.MonthKey) = varCurrentMonthKey && Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo) = varCurrentWeekNo, DisplayMode.Edit, DisplayMode.Disabled)
+            BorderThickness: =0
+            FontWeight: =FontWeight.Semibold
+            OnSelect: |-
+              =If(
+                  IsBlank(Coalesce(varSelectedPFM, ddPFM.Selected.Value)),
+                  Notify("Select a PFM before saving.", NotificationType.Error),
+                  If(
+                      Coalesce(varSelectedMonth.MonthKey, ddMonth.Selected.MonthKey) <> varCurrentMonthKey || Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo) <> varCurrentWeekNo,
+                      Notify("Only the current forecast month and week can be saved.", NotificationType.Error),
+                      Set(varRecordKey, Coalesce(varSelectedPFM, ddPFM.Selected.Value) & "|" & Text(Coalesce(varSelectedMonth.MonthStart, ddMonth.Selected.MonthStart), "[$-en-US]yyyymm") & "|W" & Text(Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo), "0"));
+                      Patch(
+                          'Weekly Revenue Forecast',
+                          Coalesce(LookUp('Weekly Revenue Forecast', Title = varRecordKey), Defaults('Weekly Revenue Forecast')),
+                          {
+                              Title: varRecordKey,
+                              PFM: Coalesce(varSelectedPFM, ddPFM.Selected.Value),
+                              ForecastMonthKey: Text(Coalesce(varSelectedMonth.MonthStart, ddMonth.Selected.MonthStart), "[$-en-US]yyyymm"),
+                              ForecastWeekNo: "W" & Text(Coalesce(varSelectedWeek.WeekNo, ddWeek.Selected.WeekNo), "0"),
+                              InspectionForecast: Value(txtInspection.Value),
+                              MonitoringForecast: Value(txtMonitoring.Value),
+                              RepairForecast: Value(txtRepair.Value),
+                              MaintenanceForecast: Value(txtMaintenance.Value),
+                              RetrofitForecast: Value(txtRetrofit.Value),
+                              Comment: txtComment.Value
+                          }
+                      );
+                      Set(varCurrentRecord, LookUp('Weekly Revenue Forecast', Title = varRecordKey));
+                      Notify("Forecast saved.", NotificationType.Success)
+                  )
+              )
+
+      - lblRecordStatus:
+          Control: Label
+          Properties:
+            X: =24
+            Y: =1040
+            Width: =Parent.Width - 48
+            Height: =18
+            Align: =Align.Center
+            Text: |-
+              =If(IsBlank(varCurrentRecord), "", "Loaded: " & varRecordKey)
+            Size: =10
+            Color: =RGBA(160, 165, 170, 1)

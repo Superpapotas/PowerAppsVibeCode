@@ -1,0 +1,17 @@
+{
+  "name": "@pavibe/extension",
+  "version": "0.1.0",
+  "description": "PAVibeCode browser extension: bridges the local daemon to Power Apps Studio.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node ./build.mjs",
+    "dev": "node ./build.mjs --watch",
+    "lint": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.281",
+    "esbuild": "^0.24.0"
+  }
+}

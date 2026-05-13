@@ -1,0 +1,46 @@
+{
+  "name": "pavibe",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Live sync between local Power Fx YAML files and Power Apps Studio. Vibe-code Power Apps with any AI CLI.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/superpapotas/PAVibeCode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/superpapotas/PAVibeCode/issues"
+  },
+  "homepage": "https://github.com/superpapotas/PAVibeCode#readme",
+  "keywords": [
+    "power-apps",
+    "powerapps",
+    "power-fx",
+    "canvas-app",
+    "ai-coding",
+    "claude-code",
+    "codex",
+    "vibe-coding"
+  ],
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "daemon": "npm run start -w @pavibe/daemon",
+    "ext:dev": "npm run dev -w @pavibe/extension",
+    "ext:build": "npm run build -w @pavibe/extension"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "typescript": "^5.6.3"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "vitest": "^4.1.5"
+  }
+}

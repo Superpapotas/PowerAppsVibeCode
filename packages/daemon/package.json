@@ -1,0 +1,38 @@
+{
+  "name": "@pavibe/daemon",
+  "version": "0.1.0",
+  "description": "PAVibeCode local daemon: file watcher and WebSocket bridge to the browser extension.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "pavibe": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "start": "node ./dist/cli.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "chokidar": "^4.0.1",
+    "citty": "^0.1.6",
+    "pino": "^9.5.0",
+    "pino-pretty": "^11.3.0",
+    "ws": "^8.18.0",
+    "yaml": "^2.6.0"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.5.13",
+    "tsup": "^8.3.5",
+    "vitest": "^2.1.5"
+  }
+}
